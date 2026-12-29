@@ -99,7 +99,7 @@ class Entry:
     def title(self):
         d = self.created
         if self.kind.lower() == 'gehaltsabrechnung':
-            return f"{self.kind} {d:%m-%Y}"
+            return f"{self.kind} {d:%m/%Y}"
         return f"{self.kind} vom {d:%d.%m.%Y}"
 
 

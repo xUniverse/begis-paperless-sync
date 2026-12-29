@@ -4,13 +4,13 @@
 
 Automatischer PDF-Import aus BEGIS PersoCloud (Kliniken Heidenheim) nach Paperless-ngx. Der Container speichert den Importverlauf in SQLite und meldet den Status über MQTT an Home Assistant. Eigenständiges Projekt ohne Verbindung zum Portalbetreiber. Nur für berechtigte Konten nutzen.
 
-## Vorabversion 1.2.2-beta.2
+## Vorabversion 1.2.2-beta.3
 
-Zum Testen in Unraid das Repository auf `ghcr.io/xuniverse/begis-paperless-sync:1.2.2-beta.2` stellen. `latest` bleibt auf dem stabilen Stand.
+Zum Testen in Unraid das Repository auf `ghcr.io/xuniverse/begis-paperless-sync:1.2.2-beta.3` stellen. `latest` bleibt auf dem stabilen Stand.
 
 Nach dem Start prüft der Dienst sofort und wartet nach jedem Lauf standardmäßig 24 Stunden. Unraid behält explizit gespeicherte Werte auch bei Updates bei. Für den Tagesrhythmus unter **Docker → BEGIS-Sync → Edit → Abfrageintervall (Stunden)** den Wert **24** eintragen und mit **Apply** übernehmen.
 
-Neue Gehaltsabrechnungen erhalten Titel wie `Gehaltsabrechnung 09-2026` und `Gehaltsabrechnung 10-2026`. Der Dokumenttyp bleibt `Gehaltsabrechnung`.
+Neue Gehaltsabrechnungen erhalten Titel wie `Gehaltsabrechnung 09/2026` und `Gehaltsabrechnung 10/2026`. Der Dokumenttyp bleibt `Gehaltsabrechnung`.
 
 Für neue Importe wird das Scan-Datum aus BEGIS als Dokumentendatum an Paperless übergeben. Der MQTT-Sensor „Letztes Dokumentdatum“ zeigt das neueste Scan-Datum der Portalliste. Der Abrechnungsmonat im Titel richtet sich weiter nach dem ursprünglichen Belegdatum, auch bei späterer Bereitstellung. Bereits archivierte Dokumente bleiben unverändert.
 

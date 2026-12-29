@@ -63,15 +63,15 @@ with tempfile.TemporaryDirectory() as td, patch.object(m.Paper,'api',fake_api):
         page=ctx.new_page()
         p.login(page,'test','test')
         entries=p.inventory(page)
-        assert len(entries)==13 and entries[11].title=='Gehaltsabrechnung 12-2026'
+        assert len(entries)==13 and entries[11].title=='Gehaltsabrechnung 12/2026'
         assert paper.fields(entries[11])["created"] == "2026-12-17"
         for month, entry in enumerate(entries[:12], 1):
-            assert paper.fields(entry)["title"] == f"Gehaltsabrechnung {month:02d}-2026"
+            assert paper.fields(entry)["title"] == f"Gehaltsabrechnung {month:02d}/2026"
             assert entry.kind == "Gehaltsabrechnung"
         assert entries[12].title == "Lohnsteuerbescheinigung vom 01.02.2026"
         late = p.Entry("Gehaltsabrechnung", 2, p.date(2027,1,17), p.date(2026,12,1), None)
         assert paper.fields(late)["created"] == "2027-01-17"
-        assert paper.fields(late)["title"] == "Gehaltsabrechnung 12-2026"
+        assert paper.fields(late)["title"] == "Gehaltsabrechnung 12/2026"
         for i,e in enumerate(entries):
             data=p.download(page,e)
             m.submit(db,paper,e,data)

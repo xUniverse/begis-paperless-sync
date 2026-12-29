@@ -4,6 +4,10 @@
 
 Das fortlaufende [Änderungsprotokoll je Version](https://github.com/xUniverse/begis-paperless-sync/releases) wird aus den Commit-Nachrichten erstellt.
 
+### 1.2.2-beta.3 · Vorabversion
+
+- Schrägstrich im Titel neuer Gehaltsabrechnungen, etwa „Gehaltsabrechnung 09/2026“ und „Gehaltsabrechnung 12/2026“.
+
 ### 1.2.2-beta.2 · Vorabversion
 
 - Neue Gehaltsabrechnungen erhalten den Titel „Gehaltsabrechnung MM-JJJJ“, zum Beispiel „Gehaltsabrechnung 09-2026“.
