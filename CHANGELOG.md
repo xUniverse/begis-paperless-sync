@@ -4,6 +4,11 @@
 
 Das fortlaufende [Änderungsprotokoll je Version](https://github.com/xUniverse/begis-paperless-sync/releases) wird aus den Commit-Nachrichten erstellt.
 
+### 1.2.2-beta.2 · Vorabversion
+
+- Neue Gehaltsabrechnungen erhalten den Titel „Gehaltsabrechnung MM-JJJJ“, zum Beispiel „Gehaltsabrechnung 09-2026“.
+- Der Abrechnungsmonat kommt weiterhin aus dem Belegdatum. Dokumenttyp, Scan-Datum und bestehende Dokumente bleiben unverändert.
+
 ### 1.2.2-beta.1 · Vorabversion
 
 - Standardintervall und Ersatzwert der Überwachung auf 24 Stunden gesetzt. Manuell gespeicherte Intervalle bleiben erhalten.

@@ -69,7 +69,6 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 
-MONTHS = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split()
 ALIASES = {v: i for i, group in enumerate([
     "jan january januar", "feb february februar", "mar march mär märz mrz maerz",
     "apr april", "may mai", "jun june juni", "jul july juli", "aug august",
@@ -100,7 +99,7 @@ class Entry:
     def title(self):
         d = self.created
         if self.kind.lower() == 'gehaltsabrechnung':
-            return f"{self.kind} {MONTHS[d.month-1]} {d.year}"
+            return f"{self.kind} {d:%m-%Y}"
         return f"{self.kind} vom {d:%d.%m.%Y}"
 
 
