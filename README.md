@@ -1,36 +1,32 @@
-# BEGIS Sync 1.1.1 für Unraid DockerMan
+# BEGIS Sync für Unraid
 
-Die Vorlage ist für den Docker-Tab von Unraid gedacht. Zum Erstellen des lokalen Images ist einmal das Unraid-Terminal nötig. Zugangsdaten gibst du ausschließlich über die Unraid-Oberfläche ein. Es wird kein zusätzlicher Webserver gestartet.
+Automatischer PDF-Import aus BEGIS PersoCloud (Kliniken Heidenheim) nach Paperless-ngx. Der Container speichert den Importverlauf in SQLite und meldet den Status über MQTT an Home Assistant. Eigenständiges Projekt ohne Verbindung zum Portalbetreiber. Nur für berechtigte Konten nutzen.
 
-## Update von 1.1.0
+## Wechsel vom lokalen Image
 
-1. Den Quellordner als /mnt/user/appdata/BEGIS-Sync-1.1.1 ablegen. Der alte Datenordner bleibt an seinem Ort.
-2. Im Unraid-Terminal ausführen
+1. Den ersten Import abschließen und den bisherigen Appdata-Pfad prüfen. Die Datenbank im gestoppten Zustand sichern.
+2. Unter **Docker → BEGIS-Sync → Edit** nur das Feld **Repository** auf `ghcr.io/xuniverse/begis-paperless-sync:latest` ändern. Namen, Variablen und insbesondere den Host-Pfad für `/data` beibehalten.
+3. **Apply** wählen und die Logs prüfen. Nur eine Instanz verwenden. Der Container prüft beim Start erneut. Bei vorhandener Datenbank bleibt der Importverlauf erhalten.
+4. Spätere Aktualisierungen über **Docker → Check for Updates → Apply Update** installieren. Der Tag latest verweist auf das aktuelle getestete Image. Er startet keine zeitgesteuerte Installation auf dem Host.
+5. Für einen festen Stand das numerische Tag aus den [Releases](https://github.com/xUniverse/begis-paperless-sync/releases) einsetzen. Das bisherige lokale Image `begis-sync:1.1.1` bleibt ein Rückweg, solange es auf dem Server vorhanden ist.
 
-       cd /mnt/user/appdata/BEGIS-Sync-1.1.1
-       bash update.sh
+## Neuinstallation
 
-3. Nach bestandenem Test unter Docker → BEGIS-Sync → Edit nur **Repository** auf `begis-sync:1.1.1` ändern. Dieselben Einstellungen und denselben Appdata-Pfad beibehalten. Apply startet den Dienst neu. Keine zweite Instanz anlegen. Die Vorlageninstallation ist nur für neue Installationen gedacht.
-4. Über Logs und `docker exec BEGIS-Sync python main.py status` prüfen. Offene Vorgänge werden beim nächsten Lauf zuerst mit Paperless abgeglichen. Der Abgleich selbst liest nur die Aufträge und aktualisiert die lokale Datenbank. Danach folgt die reguläre Prüfung auf neue Dateien. Bei fehlender oder uneindeutiger Antwort bleibt der Auftrag offen. Keinen Neuimport erzwingen.
-5. Für die Rückkehr zur vorherigen Version den Repository-Wert auf `begis-sync:1.1.0` zurückstellen. Das Datenbankschema bleibt unverändert.
+Die leere Vorlage im Unraid-Terminal installieren. Vorhandene Vorlagen werden geschützt.
 
-## Installation
+```bash
+dest=/boot/config/plugins/dockerMan/templates-user/my-BEGIS-Sync.xml
+mkdir -p "$(dirname "$dest")"
+if [ ! -e "$dest" ]; then
+  curl -fsSL https://raw.githubusercontent.com/xUniverse/begis-paperless-sync/main/my-BEGIS-Sync.xml -o "$dest"
+fi
+```
 
-1. ZIP entpacken und den kompletten Ordner BEGIS-Sync-1.1.1 nach /mnt/user/appdata/ kopieren. Der Ordner der Vorversion bleibt bestehen.
-2. Falls der Dienst begis-sync 1.0 bereits existiert, zuerst den Abschnitt „Umstieg“ beachten. Einen noch laufenden Erstimport ganz beenden lassen.
-3. Im Unraid-Webterminal als root ausführen
+Docker → Add Container → Template → BEGIS-Sync wählen. Zugangsdaten ergänzen, Beispieladressen und Stammdaten ersetzen, Erstbestand prüfen. Apply startet den Import. Autostart im Docker-Tab einschalten.
 
-       cd /mnt/user/appdata/BEGIS-Sync-1.1.1
-       bash install.sh
+## Versionierung
 
-4. Nach dem Offline-Test die Seite Docker neu laden. Unter **Add Container → Template** im Abschnitt der Benutzervorlagen **BEGIS-Sync** wählen. Eventuell steht „my-“ vor dem Namen. Das Feld Repository bleibt auf begis-sync:1.1.1.
-5. Die Eingaben prüfen, die fünf leeren Felder ausfüllen und die Beispieladressen ersetzen und **Apply** wählen. Damit startet der erste Import sofort. Auf der Docker-Seite für BEGIS-Sync **Autostart** einschalten. Durch Klick auf das Container-Symbol gelangst du zu **Edit** und **Logs**. Das Feld „Version“ kann bei lokalen Images „not available“ anzeigen. Es gibt keine öffentliche Registry, keine automatischen Image-Updates und kein eigenes WebUI.
-6. Docker → BEGIS-Sync → Logs öffnen. Oder im Terminal
-
-       docker logs --tail 40 BEGIS-Sync
-       docker exec BEGIS-Sync python main.py status
-
-Bei 13 erfolgreichen neuen Importen steht dort „Bestätigt: 13, neu: 13, offen: 0“. Prüfe Zuordnung und Zugriffsrechte in Paperless. Ein grüner Containerstatus allein bestätigt noch keinen Import.
+Jeder neue Commit auf dem Hauptzweig nach 1.1.1 bekommt eine fortlaufende Versionsnummer ab 1.2.0. Änderungen einzeln oder als Squash-Merge mit aussagekräftigem deutschen Titel und Beschreibung übernehmen. GitHub Actions baut das Image für linux/amd64, führt die isolierten Tests aus und veröffentlicht bei Erfolg einen GitHub-Release samt Änderungsprotokoll und Docker-Tag. Nur der aktuelle Stand auf main aktualisiert latest. Fehlgeschlagene Builds können Lücken in der Nummerierung verursachen. Die Historie von main nicht umschreiben. Keine ausgefüllten Unraid-Vorlagen, Datenbanken oder Zugangsdaten einchecken.
 
 ## Eingabefelder
 
@@ -54,22 +50,6 @@ Bei „Apply“ wird der Container gegebenenfalls neu erstellt. Der Importverlau
 Passwörter und Token werden als maskierte Felder angefordert. Unraid speichert die Werte lesbar auf dem Boot-Stick in der Benutzervorlage und Docker in der Containerkonfiguration. Auch Bildschirmfotos von „Apply“, Docker-Inspektion, Backups oder Diagnosepakete können Geheimnisse enthalten. Keine ausgefüllte XML, keine Konfigurationsdateien und keine Zugangsdaten teilen. Zugriff auf Unraid, Boot-Stick, Appdata und Sicherungen beschränken. HTTP und MQTT übertragen im lokalen Netz unverschlüsselt. Nur in einem vertrauenswürdigen abgeschotteten LAN verwenden. Keine Portfreigaben erforderlich.
 
 Paperless benötigt Rechte zum Anzeigen und Hinzufügen von Dokumenten sowie Lesen der Aufgaben, Tags, Typen und Korrespondenten. Bei Neuanlage zusätzlich passende Schreibrechte. Home Assistant benötigt MQTT Discovery mit Präfix homeassistant. Der Broker muss Publizieren auf begis_sync/# und homeassistant/+/begis_sync/+/config sowie Lesen von begis_sync/run und begis_sync/set_auto erlauben. Nur vertrauenswürdige Clients dürfen Steuerbefehle senden.
-
-## Umstieg von 1.0
-
-Existiert nur der Testlauf 0.1, gibt es nichts zu übernehmen. Bei Version 1.0 prüft der Installer auf /mnt/user/appdata/BEGIS-Sync-1.0.0/data/sync.sqlite und verwendet diesen Ordner weiter. Nicht löschen oder verschieben. Vorher im gestoppten Zustand sichern. Die Zugangsdaten der alten local.json werden bewusst nicht in die Vorlage kopiert.
-
-Bei vorhandenem Container namens begis-sync erst dessen Image prüfen und nur für den alten Dienst die folgenden Schritte ausführen
-
-    docker inspect --format '{{.Config.Image}}' begis-sync
-
-Falls begis-sync:1.0.0 angezeigt wird, den alten Dienst nach Abschluss aller Importe stilllegen und als Rückfallmöglichkeit umbenennen
-
-    docker update --restart=no begis-sync
-    docker stop -t 60 begis-sync
-    docker rename begis-sync begis-sync-v100
-
-Einen gegebenenfalls gesetzten Unraid-Autostart des Altcontainers deaktivieren. Danach installieren. Bei zwei vorhandenen Datenbanken oder abweichenden Pfaden zuerst die richtige Historie ermitteln. Die Installation überschreibt keine ausgefüllte Vorlage.
 
 ## Betrieb und Diagnose
 
@@ -102,4 +82,4 @@ Die Sicherung enthält die Software, eine leere Unraid-Vorlage und Tests mit syn
 
 ## Prüfungen
 
-Der Installer baut das Image lokal und startet test.py ohne Netzwerk. Die Tests simulieren 13 Downloads, die asynchrone Verarbeitung durch Paperless, den Wiederanlauf und eine Korrektur. Ein Live-Test erfordert ein eingerichtetes Konto und ein eigenes Archiv.
+GitHub Actions startet test.py ohne Netzwerk. Die Tests simulieren 13 Downloads, die asynchrone Verarbeitung durch Paperless, den Wiederanlauf und eine Korrektur. Ein Live-Test erfordert ein eingerichtetes Konto und ein eigenes Archiv.

@@ -1,15 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
 <Container version="2">
   <Name>BEGIS-Sync</Name>
-  <Repository>begis-sync:1.1.1</Repository>
-  <Registry />
+  <Repository>ghcr.io/xuniverse/begis-paperless-sync:latest</Repository>
+  <Registry>https://github.com/xUniverse/begis-paperless-sync/pkgs/container/begis-paperless-sync</Registry>
   <Network>bridge</Network>
   <MyIP />
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
   <Support />
-  <Project />
-  <Overview>BEGIS PersoCloud – Dokumente abrufen, in Paperless-ngx archivieren und Status an Home Assistant melden. Erstlauf startet beim Anwenden. Lokales Image, keine Registry. Maskierte Werte werden von Docker und Unraid im Klartext gespeichert.</Overview>
+  <Project>https://github.com/xUniverse/begis-paperless-sync</Project>
+  <Overview>BEGIS PersoCloud – Dokumente abrufen, in Paperless-ngx archivieren und Status an Home Assistant melden. Erstlauf startet beim Anwenden. Updates über GHCR. Maskierte Werte werden von Docker und Unraid im Klartext gespeichert.</Overview>
   <Category>Productivity: HomeAutomation:</Category>
   <WebUI />
   <TemplateURL />

@@ -1,0 +1,62 @@
+name: Test und Veröffentlichung
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'xUniverse/begis-paperless-sync'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      packages: write
+    env:
+      IMAGE: ghcr.io/xuniverse/begis-paperless-sync
+      BASE: 7b0c20555d2b86cdd51a848eef86863dc7edad4d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Version und Änderungsprotokoll
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$BASE" "$GITHUB_SHA"
+          count=$(git rev-list --first-parent --count "$BASE..$GITHUB_SHA")
+          version="1.2.$((count-1))"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "## Änderungen in $version" > "$RUNNER_TEMP/notes.md"
+          git log -1 --format='%n%s%n%n%b' "$GITHUB_SHA" >> "$RUNNER_TEMP/notes.md"
+          echo "Docker: `$IMAGE:$version`" >> "$RUNNER_TEMP/notes.md"
+      - name: Image bauen und isoliert testen
+        run: |
+          set -euo pipefail
+          docker build --build-arg "VERSION=$VERSION" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:$VERSION" .
+          docker run --rm --init --network none --read-only --cap-drop=ALL --security-opt=no-new-privileges --shm-size=256m --tmpfs /tmp:rw,nosuid,nodev,size=512m,mode=1777 --entrypoint python "$IMAGE:$VERSION" test.py
+      - name: Versions-Tag und Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VERSION" --jq .sha)" = "$GITHUB_SHA"
+            docker pull "$IMAGE:$VERSION"
+          else
+            docker push "$IMAGE:$VERSION"
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "BEGIS Sync v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false
+          fi
+      - name: Nur aktuellen Stand als latest markieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" ]; then
+            docker tag "$IMAGE:$VERSION" "$IMAGE:latest"
+            docker push "$IMAGE:latest"
+            gh release edit "v$VERSION" --latest
+          fi
+          docker logout ghcr.io

@@ -9,6 +9,7 @@ from portal import Stop
 
 ROOT = Path("/data")
 from settings import load
+VERSION = os.getenv("BEGIS_VERSION","dev")
 TOP = "begis_sync/"
 os.umask(0o077)
 
@@ -190,7 +191,7 @@ class Bridge:
                                last='Letztes Dokumentdatum',run='Jetzt synchronisieren',auto='Automatik').items():
             domain = 'button' if key=='run' else 'switch' if key=='auto' else 'sensor'
             obj = dict(name=label, unique_id='begis_sync_'+key,
-                       device=dict(identifiers=['begis_unraid'],name='BEGIS Sync',sw_version='1.1.1'))
+                       device=dict(identifiers=['begis_unraid'],name='BEGIS Sync',sw_version=VERSION))
             if key=='run':
                 obj.update(command_topic=TOP+key,availability_topic=TOP+'availability')
             else:
@@ -332,7 +333,7 @@ def main():
     if seconds<3600:
         raise Stop("Intervall zu kurz")
     daemon=mode=='daemon'
-    log(f"BEGIS Sync 1.1.1 · Intervall {cfg['hours']} h · MQTT-Verbindung wird aufgebaut")
+    log(f"BEGIS Sync {VERSION} · Intervall {cfg['hours']} h · MQTT-Verbindung wird aufgebaut")
     bus=Bridge(cfg)
     try:
         if not bus.ready.wait(18):

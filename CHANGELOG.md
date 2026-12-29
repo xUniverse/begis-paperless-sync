@@ -1,5 +1,15 @@
 # Änderungsverlauf
 
+## Ab 1.2.0
+
+Das fortlaufende [Änderungsprotokoll je Version](https://github.com/xUniverse/begis-paperless-sync/releases) wird aus den Commit-Nachrichten erstellt.
+
+### 1.2.0
+
+- Updates über die GitHub Container Registry mit latest und festen Versionen.
+- Automatische Tests, Versionsnummern und Release-Notizen auf main.
+- Unraid-Vorlage und Migrationsanleitung für bestehende Installationen.
+
 ## 1.1.1 · 29.12.2026
 
 - Unterstützt die Paperless-Felder `related_document`, `related_document_ids` und `result_data.document_id`.
