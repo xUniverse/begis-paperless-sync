@@ -19,7 +19,7 @@
   <CPUset />
   <Config Name="BEGIS Benutzername" Target="BEGIS_USERNAME" Default="" Mode="" Description="Benutzername für PersoCloud" Type="Variable" Display="always" Required="true" Mask="false" />
   <Config Name="BEGIS Passwort" Target="BEGIS_PASSWORD" Default="" Mode="" Description="Passwort des Portalzugangs" Type="Variable" Display="always" Required="true" Mask="true" />
-  <Config Name="Abfrageintervall (Stunden)" Target="INTERVAL_HOURS" Default="6" Mode="" Description="Ganze Stunden zwischen Prüfungen, mindestens 1. Erster Lauf direkt beim Start." Type="Variable" Display="always" Required="true" Mask="false">6</Config>
+  <Config Name="Abfrageintervall (Stunden)" Target="INTERVAL_HOURS" Default="24" Mode="" Description="Ganze Stunden zwischen Prüfungen, mindestens 1. Erster Lauf direkt beim Start." Type="Variable" Display="always" Required="true" Mask="false">24</Config>
   <Config Name="Paperless URL" Target="PAPERLESS_URL" Default="http://paperless.example.invalid:8000" Mode="" Description="Basisadresse ohne /api" Type="Variable" Display="always" Required="true" Mask="false">http://paperless.example.invalid:8000</Config>
   <Config Name="Paperless API-Token" Target="PAPERLESS_TOKEN" Default="" Mode="" Description="Token ohne das Wort Token" Type="Variable" Display="always" Required="true" Mask="true" />
   <Config Name="Paperless Korrespondent" Target="PAPERLESS_CORRESPONDENT" Default="Arbeitgeber" Mode="" Description="Exakter Name in Paperless" Type="Variable" Display="always" Required="true" Mask="false">Arbeitgeber</Config>

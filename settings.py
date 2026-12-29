@@ -42,6 +42,6 @@ def load(env=None):
     return dict(user=text('BEGIS_USERNAME'), password=text('BEGIS_PASSWORD',raw=True),
         url=url,token=text('PAPERLESS_TOKEN'),broker=host,port=number('MQTT_PORT',1883,1,65535),
         mqtt_user=text('MQTT_USERNAME'),mqtt_pass=text('MQTT_PASSWORD',raw=True),
-        hours=number('INTERVAL_HOURS',6,1,8760), initial=number('INITIAL_COUNT',13,1,10000),
+        hours=number('INTERVAL_HOURS',24,1,8760), initial=number('INITIAL_COUNT',13,1,10000),
         create=toggle('CREATE_METADATA','false'),tag=text('PAPERLESS_TAG','Personal'),
         correspondent=text('PAPERLESS_CORRESPONDENT','Arbeitgeber'))

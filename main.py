@@ -85,7 +85,7 @@ class Paper:
         return self.cache[kind,name]
 
     def fields(self,e):
-        fields = dict(title=e.title, created=e.created.isoformat())
+        fields = dict(title=e.title, created=e.scanned.isoformat())
         for field,kind,name in [('correspondent','correspondents',self.correspondent),
                                 ('document_type','document_types',e.kind),('tags','tags',self.tag)]:
             value = self.meta(kind,name)
@@ -246,7 +246,7 @@ def cycle(cfg,db,bus):
             if not get(db,'initial') and total != cfg['initial']:
                 raise Stop("Erstbestand weicht von INITIAL_COUNT ab")
             put(db,'initial',1)
-            bus.state(total=total,last=max(e.created for e in entries).isoformat())
+            bus.state(total=total,last=max(e.scanned for e in entries).isoformat())
             repeated = Counter(e.key for e in entries)
             for i,e in enumerate(entries,1):
                 if not due(db,e,repeated[e.key]>1):

@@ -1,7 +1,7 @@
 alias: BEGIS Sync – Ausbleibende Synchronisierung melden
 description: 'AI ChatGPT generated
 
-  V1.0 · 29.12.2026 · Prüfung alle 15 Minuten. Abfrageintervall plus eine Stunde Reserve, ersatzweise 6 + 1 Stunden. Bei Pause keine neue Meldung.
+  V1.0 · 29.12.2026 · Prüfung alle 15 Minuten. Abfrageintervall plus eine Stunde Reserve, ersatzweise 24 + 1 Stunden. Bei Pause keine neue Meldung.
   Nach erfolgreicher Prüfung oder Pause Hinweis entfernen. Erinnerung nach 24 Stunden.'
 mode: single
 max_exceeded: silent
@@ -12,7 +12,7 @@ conditions:
 - condition: template
   value_template: '{% set last = as_timestamp(states(''sensor.begis_sync_letzte_erfolgreiche_prufung''), 0) %}
 
-    {% set hours = states(''sensor.begis_sync_abfrageintervall'') | float(6) %}
+    {% set hours = states(''sensor.begis_sync_abfrageintervall'') | float(24) %}
 
     {{ last > 0 and not is_state(''switch.begis_sync_automatik'',''off'') and as_timestamp(now()) - last > (hours * 3600 + 3600) }}'
 actions:

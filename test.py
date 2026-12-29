@@ -39,7 +39,7 @@ def mock(route):
 tasks={}
 def fake_api(self,path,**kw):
     if path=='documents/post_document/':
-        assert kw['data']['created'].startswith('2026-')
+        assert kw['data']['created'].endswith('-17')
         assert kw['data']['tags']==123
         task=str(uuid.uuid4())
         tasks[task]=kw['files']['document'][1]
@@ -64,6 +64,10 @@ with tempfile.TemporaryDirectory() as td, patch.object(m.Paper,'api',fake_api):
         p.login(page,'test','test')
         entries=p.inventory(page)
         assert len(entries)==13 and entries[11].title=='Gehaltsabrechnung Dezember 2026'
+        assert paper.fields(entries[11])["created"] == "2026-12-17"
+        late = p.Entry("Gehaltsabrechnung", 2, p.date(2027,1,17), p.date(2026,12,1), None)
+        assert paper.fields(late)["created"] == "2027-01-17"
+        assert paper.fields(late)["title"] == "Gehaltsabrechnung Dezember 2026"
         for i,e in enumerate(entries):
             data=p.download(page,e)
             m.submit(db,paper,e,data)
@@ -96,6 +100,8 @@ from settings import load
 env = dict(BEGIS_USERNAME='fake', BEGIS_PASSWORD=' test$ & ', PAPERLESS_URL='http://localhost:8000/',
            PAPERLESS_TOKEN='dummy', MQTT_HOST='localhost', MQTT_PORT='1883',
            MQTT_USERNAME='fake', MQTT_PASSWORD='a!b', INTERVAL_HOURS='12', CREATE_METADATA='true')
+assert load({k:v for k,v in env.items() if k != 'INTERVAL_HOURS'})['hours'] == 24
+assert load(dict(env, INTERVAL_HOURS='6'))['hours'] == 6
 config=load(env)
 assert config['hours']==12 and config['password']==' test$ & ' and config['create']
 assert config['url']=='http://localhost:8000' and config['port']==1883

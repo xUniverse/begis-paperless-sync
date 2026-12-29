@@ -4,6 +4,12 @@
 
 Automatischer PDF-Import aus BEGIS PersoCloud (Kliniken Heidenheim) nach Paperless-ngx. Der Container speichert den Importverlauf in SQLite und meldet den Status über MQTT an Home Assistant. Eigenständiges Projekt ohne Verbindung zum Portalbetreiber. Nur für berechtigte Konten nutzen.
 
+## Abfrageintervall und Dokumentendatum ab 1.2.2
+
+Nach dem Start prüft der Dienst sofort und wartet nach jedem Lauf standardmäßig 24 Stunden. Unraid behält explizit gespeicherte Werte auch bei Updates bei. Für den Tagesrhythmus unter **Docker → BEGIS-Sync → Edit → Abfrageintervall (Stunden)** den Wert **24** eintragen und mit **Apply** übernehmen.
+
+Für neue Importe wird das Scan-Datum aus BEGIS als Dokumentendatum an Paperless übergeben. Der MQTT-Sensor „Letztes Dokumentdatum“ zeigt das neueste Scan-Datum der Portalliste. Der Abrechnungsmonat im Titel richtet sich weiter nach dem ursprünglichen Belegdatum, auch bei späterer Bereitstellung. Bereits archivierte Dokumente bleiben unverändert.
+
 ## Wechsel vom lokalen Image
 
 1. Den ersten Import abschließen und den bisherigen Appdata-Pfad prüfen. Die Datenbank im gestoppten Zustand sichern.
@@ -35,7 +41,7 @@ Jeder neue Commit auf dem Hauptzweig nach 1.1.1 bekommt eine fortlaufende Versio
 | Feld | Einstellung |
 |---|---|
 | BEGIS Benutzername und Passwort | Persönlicher Zugang zum BEGIS-Portal |
-| Abfrageintervall | Ganze Stunden, Standard 6, zulässig 1 bis 8760 |
+| Abfrageintervall | Ganze Stunden, Standard 24, zulässig 1 bis 8760 |
 | Paperless URL | http://paperless.example.invalid:8000 ohne /api |
 | Paperless API-Token | Aus dem Benutzerprofil, ohne Präfix |
 | Korrespondent und Schlagwort | Arbeitgeber und Personal, frei änderbar |
@@ -94,4 +100,4 @@ Bei bestehenden Unraid-Containern unter **Edit → Advanced View → Icon URL** 
 https://raw.githubusercontent.com/xUniverse/begis-paperless-sync/main/assets/icon.png
 ```
 
-Der Dienst übermittelt ab 1.2.1 das konfigurierte Intervall in Stunden unter `begis_sync/interval`. Home Assistant erkennt es als Diagnosesensor. Die optionale Vorlage in `monitoring.yaml` überwacht den letzten erfolgreichen Abgleich unabhängig vom Container. Vor dem Einsatz die Entitätsnamen und die Benachrichtigungsaktion prüfen. Bei älteren Installationen ohne Intervallwert verwendet die Vorlage sechs Stunden. Der letzte Erfolg muss mindestens einmal vorliegen. Eine bewusste Pause unterdrückt Meldungen.
+Der Dienst übermittelt ab 1.2.1 das konfigurierte Intervall in Stunden unter `begis_sync/interval`. Home Assistant erkennt es als Diagnosesensor. Die optionale Vorlage in `monitoring.yaml` überwacht den letzten erfolgreichen Abgleich unabhängig vom Container. Vor dem Einsatz die Entitätsnamen und die Benachrichtigungsaktion prüfen. Bei älteren Installationen ohne Intervallwert verwendet die Vorlage 24 Stunden. Der letzte Erfolg muss mindestens einmal vorliegen. Eine bewusste Pause unterdrückt Meldungen.
