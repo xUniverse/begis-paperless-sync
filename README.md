@@ -1,17 +1,29 @@
-# BEGIS Sync 1.1.0 für Unraid DockerMan
+# BEGIS Sync 1.1.1 für Unraid DockerMan
 
 Die Vorlage ist für den Docker-Tab von Unraid gedacht. Zum Erstellen des lokalen Images ist einmal das Unraid-Terminal nötig. Zugangsdaten gibst du ausschließlich über die Unraid-Oberfläche ein. Es wird kein zusätzlicher Webserver gestartet.
 
+## Update von 1.1.0
+
+1. Den Quellordner als /mnt/user/appdata/BEGIS-Sync-1.1.1 ablegen. Der alte Datenordner bleibt an seinem Ort.
+2. Im Unraid-Terminal ausführen
+
+       cd /mnt/user/appdata/BEGIS-Sync-1.1.1
+       bash update.sh
+
+3. Nach bestandenem Test unter Docker → BEGIS-Sync → Edit nur **Repository** auf `begis-sync:1.1.1` ändern. Dieselben Einstellungen und denselben Appdata-Pfad beibehalten. Apply startet den Dienst neu. Keine zweite Instanz anlegen. Die Vorlageninstallation ist nur für neue Installationen gedacht.
+4. Über Logs und `docker exec BEGIS-Sync python main.py status` prüfen. Offene Vorgänge werden beim nächsten Lauf zuerst mit Paperless abgeglichen. Der Abgleich selbst liest nur die Aufträge und aktualisiert die lokale Datenbank. Danach folgt die reguläre Prüfung auf neue Dateien. Bei fehlender oder uneindeutiger Antwort bleibt der Auftrag offen. Keinen Neuimport erzwingen.
+5. Für die Rückkehr zur vorherigen Version den Repository-Wert auf `begis-sync:1.1.0` zurückstellen. Das Datenbankschema bleibt unverändert.
+
 ## Installation
 
-1. ZIP entpacken und den kompletten Ordner BEGIS-Sync-1.1.0 nach /mnt/user/appdata/ kopieren. Der Ordner der Vorversion bleibt bestehen.
+1. ZIP entpacken und den kompletten Ordner BEGIS-Sync-1.1.1 nach /mnt/user/appdata/ kopieren. Der Ordner der Vorversion bleibt bestehen.
 2. Falls der Dienst begis-sync 1.0 bereits existiert, zuerst den Abschnitt „Umstieg“ beachten. Einen noch laufenden Erstimport ganz beenden lassen.
 3. Im Unraid-Webterminal als root ausführen
 
-       cd /mnt/user/appdata/BEGIS-Sync-1.1.0
+       cd /mnt/user/appdata/BEGIS-Sync-1.1.1
        bash install.sh
 
-4. Nach dem Offline-Test die Seite Docker neu laden. Unter **Add Container → Template** im Abschnitt der Benutzervorlagen **BEGIS-Sync** wählen. Eventuell steht „my-“ vor dem Namen. Das Feld Repository bleibt auf begis-sync:1.1.0.
+4. Nach dem Offline-Test die Seite Docker neu laden. Unter **Add Container → Template** im Abschnitt der Benutzervorlagen **BEGIS-Sync** wählen. Eventuell steht „my-“ vor dem Namen. Das Feld Repository bleibt auf begis-sync:1.1.1.
 5. Die Eingaben prüfen, die fünf leeren Felder ausfüllen und die Beispieladressen ersetzen und **Apply** wählen. Damit startet der erste Import sofort. Auf der Docker-Seite für BEGIS-Sync **Autostart** einschalten. Durch Klick auf das Container-Symbol gelangst du zu **Edit** und **Logs**. Das Feld „Version“ kann bei lokalen Images „not available“ anzeigen. Es gibt keine öffentliche Registry, keine automatischen Image-Updates und kein eigenes WebUI.
 6. Docker → BEGIS-Sync → Logs öffnen. Oder im Terminal
 

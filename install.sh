@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
-image=begis-sync:1.1.0
+image=begis-sync:1.1.1
 templates=/boot/config/plugins/dockerMan/templates-user
 dest="$templates/my-BEGIS-Sync.xml"
 data=/mnt/user/appdata/begis-sync/data

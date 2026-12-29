@@ -105,3 +105,33 @@ for key, value in [('INTERVAL_HOURS','0'),('MQTT_PORT','99999'),('PAPERLESS_TOKE
     except p.Stop: continue
     raise AssertionError(key)
 print("Eingabetests bestanden.")
+
+# Paperless task formats and safe reconciliation of a previous batch.
+for fields,expected in [
+    (dict(related_document="45"),("done",45)),
+    (dict(related_document_ids=[45]),("done",45)),
+    (dict(result_data={"document_id":45}),("done",45)),
+    (dict(result_data={"document_id":45},related_document_ids=[45]),("done",45)),
+    (dict(related_document_ids=[4,5]),("queued",None)),
+    (dict(related_document=45,result_data={"document_id":46}),("queued",None)),
+    (dict(related_document_ids=[45],result_data={"duplicate_of":45}),("queued",None)),
+    (dict(status="failure",related_document_ids=[45]),("failed",None)),
+    (dict(status="pending"),("queued",None)),
+    (dict(task_id="other",related_document=45),("queued",None)),
+    ({},("queued",None))]:
+    row={"task_id":"task","status":"success",**fields}
+    for answer in [[row],{"results":[row]}]:
+        with patch.object(paper,"api",return_value=answer):
+            assert paper.status("task")==expected
+db=m.dbopen(":memory:")
+for i in range(1,14):
+    db.execute("INSERT INTO docs VALUES (?, 'queued', ?, NULL)",(str(i),str(i)))
+def only_get(path):
+    assert path.startswith("tasks/?task_id=")
+    ident=path.split("=")[1]
+    return [{"task_id":ident,"status":"success","related_document_ids":[int(ident)]}]
+with patch.object(paper,'api',side_effect=only_get) as calls, patch.object(m,'log'):
+    m.reconcile(db,paper)
+    m.reconcile(db,paper)
+    assert calls.call_count==13 and m.counts(db)=={"done":13}
+print("Auftragsprüfung bestanden. 13 Zuordnungen ohne Upload.")

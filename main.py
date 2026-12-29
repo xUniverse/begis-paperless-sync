@@ -103,8 +103,22 @@ class Paper:
             if str(t.get("task_id")) != task:
                 continue
             status = t['status'].upper()
-            if status == 'SUCCESS' and t.get('related_document'):
-                return 'done',int(t['related_document'])
+            if status == 'SUCCESS':
+                # Older API responses use a scalar. Newer versions use a list
+                # and/or result_data.document_id. Never guess between documents.
+                result_data = t.get('result_data') or {}
+                ids = t.get('related_document_ids') or []
+                if not isinstance(result_data, dict) or not isinstance(ids, list):
+                    return 'queued', None
+                if result_data.get('duplicate_of'):
+                    return 'queued', None
+                candidates = [t.get('related_document'), result_data.get('document_id'), *ids]
+                present = [str(x) for x in candidates if x is not None]
+                if present and all(x.isascii() and x.isdigit() for x in present):
+                    unique = set(map(int, present))
+                    if len(unique) == 1 and min(unique) > 0:
+                        return 'done', unique.pop()
+                return 'queued', None
             if status in ('FAILURE','REVOKED','FAILED'):
                 return 'failed',None
         return 'queued',None
@@ -176,7 +190,7 @@ class Bridge:
                                last='Letztes Dokumentdatum',run='Jetzt synchronisieren',auto='Automatik').items():
             domain = 'button' if key=='run' else 'switch' if key=='auto' else 'sensor'
             obj = dict(name=label, unique_id='begis_sync_'+key,
-                       device=dict(identifiers=['begis_unraid'],name='BEGIS Sync',sw_version='1.1.0'))
+                       device=dict(identifiers=['begis_unraid'],name='BEGIS Sync',sw_version='1.1.1'))
             if key=='run':
                 obj.update(command_topic=TOP+key,availability_topic=TOP+'availability')
             else:
@@ -318,7 +332,7 @@ def main():
     if seconds<3600:
         raise Stop("Intervall zu kurz")
     daemon=mode=='daemon'
-    log(f"BEGIS Sync 1.1.0 · Intervall {cfg['hours']} h · MQTT-Verbindung wird aufgebaut")
+    log(f"BEGIS Sync 1.1.1 · Intervall {cfg['hours']} h · MQTT-Verbindung wird aufgebaut")
     bus=Bridge(cfg)
     try:
         if not bus.ready.wait(18):
