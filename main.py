@@ -187,7 +187,7 @@ class Bridge:
             return
         c.subscribe([(TOP+'run',1),(TOP+'set_auto',1)])
         for key,label in dict(status='Status',total='Dokumente im Portal',done='Importe bestätigt',
-                               pending='Offene Aufträge',error='Letzter Fehler',success='Letzte erfolgreiche Prüfung',
+                               interval='Abfrageintervall',pending='Offene Aufträge',error='Letzter Fehler',success='Letzte erfolgreiche Prüfung',
                                last='Letztes Dokumentdatum',run='Jetzt synchronisieren',auto='Automatik').items():
             domain = 'button' if key=='run' else 'switch' if key=='auto' else 'sensor'
             obj = dict(name=label, unique_id='begis_sync_'+key,
@@ -198,6 +198,8 @@ class Bridge:
                 obj['state_topic']=TOP+key
             if key=='auto':
                 obj.update(command_topic=TOP+'set_auto',availability_topic=TOP+'availability')
+            if key=='interval':
+                obj.update(device_class='duration',unit_of_measurement='h',entity_category='diagnostic')
             if key=='success':
                 obj['device_class']='timestamp'
             c.publish(f"homeassistant/{domain}/begis_sync/{key}/config",json.dumps(obj),1,True)
@@ -346,6 +348,7 @@ def main():
             put(db,'blocked',0)
         if get(db,'success'):
             bus.state(success=get(db,'success'))
+        bus.state(interval=cfg["hours"])
         bus.daemon=daemon
         bus.state(auto=get(db,'auto','ON') if daemon else "OFF")
         stop=threading.Event()

@@ -4,6 +4,11 @@
 
 Das fortlaufende [Änderungsprotokoll je Version](https://github.com/xUniverse/begis-paperless-sync/releases) wird aus den Commit-Nachrichten erstellt.
 
+### 1.2.1
+
+- Eigenes Icon für die Unraid-Vorlage.
+- Konfiguriertes Intervall per MQTT Discovery und Vorlage zur externen Überwachung in Home Assistant.
+
 ### 1.2.0
 
 - Updates über die GitHub Container Registry mit latest und festen Versionen.

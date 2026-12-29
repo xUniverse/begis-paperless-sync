@@ -1,3 +1,5 @@
+<img src="assets/icon.png" width="72" alt="BEGIS Sync">
+
 # BEGIS Sync für Unraid
 
 Automatischer PDF-Import aus BEGIS PersoCloud (Kliniken Heidenheim) nach Paperless-ngx. Der Container speichert den Importverlauf in SQLite und meldet den Status über MQTT an Home Assistant. Eigenständiges Projekt ohne Verbindung zum Portalbetreiber. Nur für berechtigte Konten nutzen.
@@ -83,3 +85,13 @@ Die Sicherung enthält die Software, eine leere Unraid-Vorlage und Tests mit syn
 ## Prüfungen
 
 GitHub Actions startet test.py ohne Netzwerk. Die Tests simulieren 13 Downloads, die asynchrone Verarbeitung durch Paperless, den Wiederanlauf und eine Korrektur. Ein Live-Test erfordert ein eingerichtetes Konto und ein eigenes Archiv.
+
+## Icon und Kontrolle des Abgleichs
+
+Bei bestehenden Unraid-Containern unter **Edit → Advanced View → Icon URL** diese Adresse eintragen und mit Apply übernehmen. Die Vorlage enthält sie bei Neuinstallationen bereits.
+
+```text
+https://raw.githubusercontent.com/xUniverse/begis-paperless-sync/main/assets/icon.png
+```
+
+Der Dienst übermittelt ab 1.2.1 das konfigurierte Intervall in Stunden unter `begis_sync/interval`. Home Assistant erkennt es als Diagnosesensor. Die optionale Vorlage in `monitoring.yaml` überwacht den letzten erfolgreichen Abgleich unabhängig vom Container. Vor dem Einsatz die Entitätsnamen und die Benachrichtigungsaktion prüfen. Bei älteren Installationen ohne Intervallwert verwendet die Vorlage sechs Stunden. Der letzte Erfolg muss mindestens einmal vorliegen. Eine bewusste Pause unterdrückt Meldungen.

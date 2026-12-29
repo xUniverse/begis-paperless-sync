@@ -13,7 +13,7 @@
   <Category>Productivity: HomeAutomation:</Category>
   <WebUI />
   <TemplateURL />
-  <Icon />
+  <Icon>https://raw.githubusercontent.com/xUniverse/begis-paperless-sync/main/assets/icon.png</Icon>
   <ExtraParams>--init --read-only --cap-drop=ALL --security-opt=no-new-privileges --shm-size=256m --tmpfs /tmp:rw,nosuid,nodev,size=512m,mode=1777 --stop-timeout=60 --log-opt max-size=2m --log-opt max-file=2</ExtraParams>
   <PostArgs />
   <CPUset />

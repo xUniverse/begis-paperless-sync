@@ -1,0 +1,37 @@
+alias: BEGIS Sync – Ausbleibende Synchronisierung melden
+description: 'AI ChatGPT generated
+
+  V1.0 · 29.12.2026 · Prüfung alle 15 Minuten. Abfrageintervall plus eine Stunde Reserve, ersatzweise 6 + 1 Stunden. Bei Pause keine neue Meldung.
+  Nach erfolgreicher Prüfung oder Pause Hinweis entfernen. Erinnerung nach 24 Stunden.'
+mode: single
+max_exceeded: silent
+triggers:
+- trigger: time_pattern
+  minutes: /15
+conditions:
+- condition: template
+  value_template: '{% set last = as_timestamp(states(''sensor.begis_sync_letzte_erfolgreiche_prufung''), 0) %}
+
+    {% set hours = states(''sensor.begis_sync_abfrageintervall'') | float(6) %}
+
+    {{ last > 0 and not is_state(''switch.begis_sync_automatik'',''off'') and as_timestamp(now()) - last > (hours * 3600 + 3600) }}'
+actions:
+- variables:
+    previous: '{{ as_timestamp(states(''sensor.begis_sync_letzte_erfolgreiche_prufung''), 0) }}'
+- action: notify.mobile_app_dein_iphone
+  data:
+    title: BEGIS Sync · Prüfung überfällig
+    message: Der letzte erfolgreiche Abgleich war am {{ previous | float(0) | timestamp_custom('%d.%m. um %H:%M', true) }} Uhr. Bitte prüfe den
+      Container und die MQTT-Verbindung.
+    data:
+      group: system
+      tag: begis_sync_watchdog
+- wait_template: '{{ is_state(''switch.begis_sync_automatik'',''off'') or as_timestamp(states(''sensor.begis_sync_letzte_erfolgreiche_prufung''),0)
+    > previous | float(0) }}'
+  timeout: '24:00:00'
+  continue_on_timeout: false
+- action: notify.mobile_app_dein_iphone
+  data:
+    message: clear_notification
+    data:
+      tag: begis_sync_watchdog
