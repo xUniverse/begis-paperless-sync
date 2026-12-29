@@ -1,0 +1,107 @@
+"""Simulierter vollständiger Erstimport mit 13 künstlichen Dokumenten."""
+import io, tempfile, uuid, os
+from pathlib import Path
+from unittest.mock import patch, Mock
+from pypdf import PdfWriter
+import main as m
+import portal as p
+
+def pdf(n, ident):
+    w=PdfWriter()
+    for _ in range(n):
+        w.add_blank_page(width=200+ident,height=200)
+    buf=io.BytesIO()
+    w.write(buf)
+    return buf.getvalue()
+
+form = """<input type=text><input type=password>
+<button id=LoginButton onclick="location.href='liste'">Login</button>"""
+html='<button>Meine Dokumente (13)</button>'
+files={}
+for i, month in enumerate('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec Feb'.split(),1):
+    kind='Gehaltsabrechnung' if i<=12 else 'Lohnsteuerbescheinigung'
+    pages=3 if i==2 else 2 if i==12 else 1
+    html+=f"""<div role="button"><span>{kind} - Seiten:{pages}</span>
+    <span>17 {month} 2026</span> <span>1 {month} 2026</span>
+    <button aria-label="Download" onclick="location.href='{i}.pdf'">↓</button></div>"""
+    files[p.BASE+str(i)+'.pdf']=pdf(pages,i)
+
+def mock(route):
+    url=route.request.url
+    if url in (p.BASE,p.BASE+'liste'):
+        route.fulfill(content_type="text/html",body=form if url==p.BASE else html)
+    elif url in files:
+        route.fulfill(content_type="application/pdf",body=files[url],
+                      headers={"Content-Disposition":"attachment; filename=Dokument.pdf"})
+    else:
+        route.abort()
+
+tasks={}
+def fake_api(self,path,**kw):
+    if path=='documents/post_document/':
+        assert kw['data']['created'].startswith('2026-')
+        assert kw['data']['tags']==123
+        task=str(uuid.uuid4())
+        tasks[task]=kw['files']['document'][1]
+        return task
+    if path.startswith('tasks/'):
+        task=path.split('=')[-1]
+        return {'results':[dict(task_id=task,status='SUCCESS',related_document='45')]} if task in tasks else []
+    if kw:
+        return {'id':123}
+    return {'results':[]}
+
+cfg=dict(user="fake",password="fake",token="fake",url="http://localhost",create=True)
+with tempfile.TemporaryDirectory() as td, patch.object(m.Paper,'api',fake_api):
+    m.ROOT=Path(td)
+    db=m.dbopen(m.ROOT/'test.sqlite')
+    paper=m.Paper(cfg)
+    with p.sync_playwright() as pw:
+        browser=pw.chromium.launch()
+        ctx=browser.new_context(accept_downloads=True)
+        ctx.route("**/*",mock)
+        page=ctx.new_page()
+        p.login(page,'test','test')
+        entries=p.inventory(page)
+        assert len(entries)==13 and entries[11].title=='Gehaltsabrechnung Dezember 2026'
+        for i,e in enumerate(entries):
+            data=p.download(page,e)
+            m.submit(db,paper,e,data)
+            if i==3:
+                db.close()
+                db=m.dbopen(m.ROOT/'test.sqlite')
+                m.submit(db,paper,e,data)
+        assert len(tasks)==13 and m.counts(db)=={'queued':13}
+        m.reconcile(db,paper)
+        assert m.counts(db)=={'done':13}
+        assert not any(m.due(db,e,False) for e in entries)
+        m.submit(db,paper,entries[0],pdf(1,111))
+        assert len(tasks)==14
+        browser.close()
+    with patch.object(paper,'send',side_effect=TimeoutError):
+        try:
+            m.submit(db,paper,entries[0],pdf(1,200))
+        except TimeoutError:
+            pass
+    m.submit(db,paper,entries[0],pdf(1,200))
+    assert len(tasks)==14 and m.counts(db)['uncertain']==1
+    for b in [b'Login',pdf(1,1)[:-10],pdf(2,2)]:
+        try: p.check_pdf(b,1)
+        except p.Stop: continue
+        raise AssertionError('Ungültige Datei akzeptiert')
+    assert p.asdate("01. Dez. 2026")==p.asdate("01.12.2026")
+print("Offline-Test bestanden: 13 Testdateien, Wiederaufnahme, Korrektur, unklarer Upload und PDF-Prüfung.")
+
+from settings import load
+env = dict(BEGIS_USERNAME='fake', BEGIS_PASSWORD=' test$ & ', PAPERLESS_URL='http://localhost:8000/',
+           PAPERLESS_TOKEN='dummy', MQTT_HOST='localhost', MQTT_PORT='1883',
+           MQTT_USERNAME='fake', MQTT_PASSWORD='a!b', INTERVAL_HOURS='12', CREATE_METADATA='true')
+config=load(env)
+assert config['hours']==12 and config['password']==' test$ & ' and config['create']
+assert config['url']=='http://localhost:8000' and config['port']==1883
+for key, value in [('INTERVAL_HOURS','0'),('MQTT_PORT','99999'),('PAPERLESS_TOKEN',''),
+                   ('PAPERLESS_URL','test'),('BEGIS_PASSWORD',''),('INITIAL_COUNT','-1')]:
+    try: load(dict(env,**{key:value}))
+    except p.Stop: continue
+    raise AssertionError(key)
+print("Eingabetests bestanden.")

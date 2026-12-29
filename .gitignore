@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.env*
+*.log
+*.sqlite*
+*.db
+*.pdf
+config/
+data/
+ausgabe/
+*.zip
+*.xml
+*.json
+!my-BEGIS-Sync.xml

@@ -1,0 +1,20 @@
+alias: BEGIS – Paperless Import
+description: "AI ChatGPT generated · v1.0.0 · Eine Meldung pro Lauf mit neuen Importen oder Fehlern"
+triggers:
+  - trigger: mqtt
+    topic: begis_sync/event
+conditions: []
+actions:
+  - action: notify.mobile_app_dein_iphone
+    data:
+      title: BEGIS Sync
+      message: >-
+        {% if trigger.payload_json.error %}
+          Prüfung erforderlich. {{ trigger.payload_json.new }} neue Importe bestätigt,
+          {{ trigger.payload_json.pending }} offene Aufträge. Bitte Diagnose prüfen.
+        {% else %}
+          Paperless hat {{ trigger.payload_json.new }} neue Dokumente archiviert.
+        {% endif %}
+      data:
+        tag: begis-sync
+mode: queued

@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Container version="2">
+  <Name>BEGIS-Sync</Name>
+  <Repository>begis-sync:1.1.0</Repository>
+  <Registry />
+  <Network>bridge</Network>
+  <MyIP />
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support />
+  <Project />
+  <Overview>BEGIS PersoCloud – Dokumente abrufen, in Paperless-ngx archivieren und Status an Home Assistant melden. Erstlauf startet beim Anwenden. Lokales Image, keine Registry. Maskierte Werte werden von Docker und Unraid im Klartext gespeichert.</Overview>
+  <Category>Productivity: HomeAutomation:</Category>
+  <WebUI />
+  <TemplateURL />
+  <Icon />
+  <ExtraParams>--init --read-only --cap-drop=ALL --security-opt=no-new-privileges --shm-size=256m --tmpfs /tmp:rw,nosuid,nodev,size=512m,mode=1777 --stop-timeout=60 --log-opt max-size=2m --log-opt max-file=2</ExtraParams>
+  <PostArgs />
+  <CPUset />
+  <Config Name="BEGIS Benutzername" Target="BEGIS_USERNAME" Default="" Mode="" Description="Benutzername für PersoCloud" Type="Variable" Display="always" Required="true" Mask="false" />
+  <Config Name="BEGIS Passwort" Target="BEGIS_PASSWORD" Default="" Mode="" Description="Passwort des Portalzugangs" Type="Variable" Display="always" Required="true" Mask="true" />
+  <Config Name="Abfrageintervall (Stunden)" Target="INTERVAL_HOURS" Default="6" Mode="" Description="Ganze Stunden zwischen Prüfungen, mindestens 1. Erster Lauf direkt beim Start." Type="Variable" Display="always" Required="true" Mask="false">6</Config>
+  <Config Name="Paperless URL" Target="PAPERLESS_URL" Default="http://paperless.example.invalid:8000" Mode="" Description="Basisadresse ohne /api" Type="Variable" Display="always" Required="true" Mask="false">http://paperless.example.invalid:8000</Config>
+  <Config Name="Paperless API-Token" Target="PAPERLESS_TOKEN" Default="" Mode="" Description="Token ohne das Wort Token" Type="Variable" Display="always" Required="true" Mask="true" />
+  <Config Name="Paperless Korrespondent" Target="PAPERLESS_CORRESPONDENT" Default="Arbeitgeber" Mode="" Description="Exakter Name in Paperless" Type="Variable" Display="always" Required="true" Mask="false">Arbeitgeber</Config>
+  <Config Name="Paperless Schlagwort" Target="PAPERLESS_TAG" Default="Personal" Mode="" Description="Exakter Tag in Paperless" Type="Variable" Display="always" Required="true" Mask="false">Personal</Config>
+  <Config Name="Fehlende Stammdaten anlegen" Target="CREATE_METADATA" Default="false" Mode="" Description="true legt fehlende Typen, Tag und Korrespondent an. false nutzt nur vorhandene Werte." Type="Variable" Display="always" Required="true" Mask="false">false</Config>
+  <Config Name="MQTT Broker" Target="MQTT_HOST" Default="mqtt.example.invalid" Mode="" Description="IP-Adresse oder Hostname" Type="Variable" Display="always" Required="true" Mask="false">mqtt.example.invalid</Config>
+  <Config Name="MQTT Port" Target="MQTT_PORT" Default="1883" Mode="" Description="TCP ohne TLS" Type="Variable" Display="always" Required="true" Mask="false">1883</Config>
+  <Config Name="MQTT Benutzername" Target="MQTT_USERNAME" Default="" Mode="" Description="Benutzer für MQTT Discovery" Type="Variable" Display="always" Required="true" Mask="false" />
+  <Config Name="MQTT Passwort" Target="MQTT_PASSWORD" Default="" Mode="" Description="Kennwort für den MQTT-Broker" Type="Variable" Display="always" Required="true" Mask="true" />
+  <Config Name="Erwartete Dokumente beim Erstimport" Target="INITIAL_COUNT" Default="13" Mode="" Description="Nur beim ersten Lauf mit leerer Datenbank relevant." Type="Variable" Display="always" Required="true" Mask="false">13</Config>
+  <Config Name="Appdata – Importverlauf" Target="/data" Default="/mnt/user/appdata/begis-sync/data" Mode="rw" Description="Datenbank und Diagnose. Für dasselbe Konto und Archiv beibehalten." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/begis-sync/data</Config>
+</Container>
