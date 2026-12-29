@@ -4,7 +4,9 @@
 
 Automatischer PDF-Import aus BEGIS PersoCloud (Kliniken Heidenheim) nach Paperless-ngx. Der Container speichert den Importverlauf in SQLite und meldet den Status über MQTT an Home Assistant. Eigenständiges Projekt ohne Verbindung zum Portalbetreiber. Nur für berechtigte Konten nutzen.
 
-## Abfrageintervall und Dokumentendatum ab 1.2.2
+## Vorabversion 1.2.2-beta.1
+
+Zum Testen in Unraid das Repository auf `ghcr.io/xuniverse/begis-paperless-sync:1.2.2-beta.1` stellen. `latest` bleibt auf dem stabilen Stand.
 
 Nach dem Start prüft der Dienst sofort und wartet nach jedem Lauf standardmäßig 24 Stunden. Unraid behält explizit gespeicherte Werte auch bei Updates bei. Für den Tagesrhythmus unter **Docker → BEGIS-Sync → Edit → Abfrageintervall (Stunden)** den Wert **24** eintragen und mit **Apply** übernehmen.
 
@@ -34,7 +36,7 @@ Docker → Add Container → Template → BEGIS-Sync wählen. Zugangsdaten ergä
 
 ## Versionierung
 
-Jeder neue Commit auf dem Hauptzweig nach 1.1.1 bekommt eine fortlaufende Versionsnummer ab 1.2.0. Änderungen einzeln oder als Squash-Merge mit aussagekräftigem deutschen Titel und Beschreibung übernehmen. GitHub Actions baut das Image für linux/amd64, führt die isolierten Tests aus und veröffentlicht bei Erfolg einen GitHub-Release samt Änderungsprotokoll und Docker-Tag. Nur der aktuelle Stand auf main aktualisiert latest. Fehlgeschlagene Builds können Lücken in der Nummerierung verursachen. Die Historie von main nicht umschreiben. Keine ausgefüllten Unraid-Vorlagen, Datenbanken oder Zugangsdaten einchecken.
+Solange die Datei `PRE_RELEASE` vorhanden ist, erscheinen Änderungen auf main als nummerierte Beta-Versionen mit eigenem Docker-Tag und GitHub-Pre-Release. Der stabile Kanal bleibt unverändert. Erst nach Freigabe die Datei in einem eigenen Release-Commit entfernen. Der nächste stabile Patch baut auf dem letzten stabilen 1.2.x-Tag auf. Jeder Commit sollte die Änderungen im Titel und Text für das Änderungsprotokoll beschreiben.
 
 ## Eingabefelder
 

@@ -15,7 +15,6 @@ jobs:
       packages: write
     env:
       IMAGE: ghcr.io/xuniverse/begis-paperless-sync
-      BASE: 7b0c20555d2b86cdd51a848eef86863dc7edad4d
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,13 +23,21 @@ jobs:
       - name: Version und Änderungsprotokoll
         run: |
           set -euo pipefail
-          git merge-base --is-ancestor "$BASE" "$GITHUB_SHA"
-          count=$(git rev-list --first-parent --count "$BASE..$GITHUB_SHA")
-          version="1.2.$((count-1))"
+          if [[ -f PRE_RELEASE ]]; then
+            target=$(cat PRE_RELEASE)
+            [[ "$target" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            count=$(git rev-list --first-parent --count "eb33f4f8db83a6b8d327d4efb27857b05c703104..$GITHUB_SHA")
+            version="$target-beta.$count"
+            echo "CHANNEL=beta" >> "$GITHUB_ENV"
+          else
+            previous=$(git tag --merged "$GITHUB_SHA^" --list 'v1.2.*' | grep -E '^v1\.2\.[0-9]+$' | sort -V | tail -1)
+            version="1.2.$((${previous##*.}+1))"
+            echo "CHANNEL=stable" >> "$GITHUB_ENV"
+          fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "## Änderungen in $version" > "$RUNNER_TEMP/notes.md"
           git log -1 --format='%n%s%n%n%b' "$GITHUB_SHA" >> "$RUNNER_TEMP/notes.md"
-          echo "Docker: `$IMAGE:$version`" >> "$RUNNER_TEMP/notes.md"
+          printf '\nDocker: `%s:%s`\n' "$IMAGE" "$version" >> "$RUNNER_TEMP/notes.md"
       - name: Image bauen und isoliert testen
         run: |
           set -euo pipefail
@@ -47,9 +54,12 @@ jobs:
             docker pull "$IMAGE:$VERSION"
           else
             docker push "$IMAGE:$VERSION"
-            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "BEGIS Sync v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false
+            flags=()
+            if [[ "$CHANNEL" == beta ]]; then flags+=(--prerelease); fi
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "BEGIS Sync v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false "${flags[@]}"
           fi
-      - name: Nur aktuellen Stand als latest markieren
+      - name: Nur stabilen Stand als latest markieren
+        if: env.CHANNEL == 'stable'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
