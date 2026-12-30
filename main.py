@@ -45,6 +45,30 @@ def get(db, k, default=''):
     return r[0] if r else default
 
 
+class TemporaryPaperError(Stop):
+    """Retry only after a failed read. Never replay a POST."""
+
+
+def connection_reason(exc):
+    # Never log raw request exceptions, which can include addresses or tokens.
+    if isinstance(exc, requests.exceptions.SSLError):
+        return "TLS-Fehler – Zertifikat und Hostnamen prüfen"
+    if isinstance(exc, requests.ConnectTimeout):
+        return "Zeitüberschreitung beim Verbindungsaufbau"
+    if isinstance(exc, requests.Timeout):
+        return "Zeitüberschreitung beim Warten auf die Antwort"
+    detail = str(exc).lower()
+    if any(t in detail for t in ("name resolution", "getaddrinfo", "name or service not known")):
+        return "DNS – Hostname nicht auflösbar"
+    if "connection refused" in detail:
+        return "Verbindung abgelehnt – Dienst und Port prüfen"
+    if "unreachable" in detail or "no route to host" in detail:
+        return "Netzwerkziel nicht erreichbar"
+    if "reset by peer" in detail:
+        return "Verbindung von der Gegenstelle zurückgesetzt"
+    return "Verbindung fehlgeschlagen – Paperless und Netzwerk prüfen"
+
+
 class Paper:
     def __init__(self, cfg):
         self.base = cfg['url'].rstrip('/')+'/api/'
@@ -57,8 +81,19 @@ class Paper:
         self.correspondent = cfg.get('correspondent','Arbeitgeber')
 
     def api(self, path, **kw):
-        r = self.http.request('POST' if kw else 'GET', self.base+path,
-                              timeout=(6,45), allow_redirects=False, **kw)
+        method = 'POST' if kw else 'GET'
+        transient = TemporaryPaperError if method == 'GET' else Stop
+        try:
+            r = self.http.request(method, self.base+path,
+                                  timeout=(6,45), allow_redirects=False, **kw)
+        except requests.exceptions.SSLError as exc:
+            raise Stop(connection_reason(exc)) from None
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            raise transient(connection_reason(exc)) from None
+        if r.status_code in (408, 500, 502, 503, 504):
+            raise transient(f"Paperless HTTP {r.status_code} – Dienst nicht verfügbar")
+        if r.status_code in (401, 403):
+            raise Stop(f"Paperless HTTP {r.status_code} – Token und Rechte prüfen")
         if not 200 <= r.status_code < 300:
             raise Stop("Paperless HTTP "+str(r.status_code))
         return r.json()
@@ -221,6 +256,9 @@ class Bridge:
         self.client.loop_stop()
 
 
+RETRY_MINUTES = (5, 15, 30)
+
+
 def cycle(cfg,db,bus):
     before = counts(db).get("done",0)
     step = "Start"
@@ -231,8 +269,7 @@ def cycle(cfg,db,bus):
         log(step)
         bus.state(status=step)
 
-    error = ''
-    try:
+    def attempt():
         stage("Paperless prüfen")
         paper = Paper(cfg)
         paper.api("documents/?page_size=1")
@@ -268,11 +305,45 @@ def cycle(cfg,db,bus):
             raise Stop("Offene oder fehlgeschlagene Aufträge – status prüfen")
         put(db,'success',stamp())
         bus.state(success=get(db,'success'))
-    except Exception as exc:
-        error = step+" – "+(str(exc) if isinstance(exc,Stop) else type(exc).__name__)
-        log(error)
-        if step in ('Anmeldung','Dokumentenliste'):
-            put(db,'blocked',1)
+
+    first_failure = None
+    for attempt_no in range(len(RETRY_MINUTES) + 1):
+        try:
+            attempt()
+            error = ""
+            if first_failure is not None:
+                log("Paperless wieder erreichbar. Synchronisierung erfolgreich.")
+            break
+        except Exception as exc:
+            error = step+" – "+(str(exc) if isinstance(exc,Stop) else type(exc).__name__)
+            if counts(db).get("uncertain"):
+                error += " · Upload unklar, Aufgaben prüfen"
+            log(error)
+            if step in ('Anmeldung','Dokumentenliste'):
+                put(db,'blocked',1)
+            if (not isinstance(exc, TemporaryPaperError) or not bus.daemon
+                    or attempt_no == len(RETRY_MINUTES) or get(db,'auto','ON') == 'OFF'
+                    or counts(db).get("uncertain")):
+                break
+            if first_failure is None:
+                first_failure = time.monotonic()
+            deadline = first_failure + RETRY_MINUTES[attempt_no]*60
+            delay = max(0, deadline - time.monotonic())
+            msg = f"Warte auf Paperless · Versuch {attempt_no+1}/3 in {int(delay+0.99)} s"
+            log(msg)
+            bus.state(status=msg, error=error)
+            bus.manual = True
+            try:
+                interrupted = bus.trigger.wait(delay)
+            finally:
+                bus.manual = False
+            if interrupted:
+                # The outer loop processes pause/stop. A button advances one attempt.
+                if bus.toggle is not None or getattr(bus, "stopping", False):
+                    return False
+                bus.trigger.clear()
+                if bus.toggle is not None or getattr(bus, "stopping", False):
+                    return False
     summary = counts(db)
     done = summary.get('done',0)
     pending = sum(summary.values())-done
@@ -353,6 +424,7 @@ def main():
         bus.state(auto=get(db,'auto','ON') if daemon else "OFF")
         stop=threading.Event()
         def shutdown(*_):
+            bus.stopping=True
             stop.set()
             bus.trigger.set()
         signal.signal(signal.SIGTERM,shutdown)
@@ -386,7 +458,7 @@ def main():
             ok=cycle(cfg,db,bus)
             if not daemon:
                 sys.exit(0 if ok else 1)
-            if get(db,'blocked')=='1' or bus.toggle is not None:
+            if stop.is_set() or get(db,'blocked')=='1' or bus.toggle is not None:
                 continue
             first=True
             if get(db,'auto','ON')=='OFF':

@@ -4,9 +4,9 @@
 
 Automatischer PDF-Import aus BEGIS PersoCloud (Kliniken Heidenheim) nach Paperless-ngx. Der Container speichert den Importverlauf in SQLite und meldet den Status über MQTT an Home Assistant. Eigenständiges Projekt ohne Verbindung zum Portalbetreiber. Nur für berechtigte Konten nutzen.
 
-## Vorabversion 1.2.2-beta.3
+## Vorabversion 1.2.2-beta.4
 
-Zum Testen in Unraid das Repository auf `ghcr.io/xuniverse/begis-paperless-sync:1.2.2-beta.3` stellen. `latest` bleibt auf dem stabilen Stand.
+Zum Testen in Unraid das Repository auf `ghcr.io/xuniverse/begis-paperless-sync:1.2.2-beta.4` stellen. `latest` bleibt auf dem stabilen Stand.
 
 Nach dem Start prüft der Dienst sofort und wartet nach jedem Lauf standardmäßig 24 Stunden. Unraid behält explizit gespeicherte Werte auch bei Updates bei. Für den Tagesrhythmus unter **Docker → BEGIS-Sync → Edit → Abfrageintervall (Stunden)** den Wert **24** eintragen und mit **Apply** übernehmen.
 
@@ -62,6 +62,14 @@ Bei „Apply“ wird der Container gegebenenfalls neu erstellt. Der Importverlau
 Passwörter und Token werden als maskierte Felder angefordert. Unraid speichert die Werte lesbar auf dem Boot-Stick in der Benutzervorlage und Docker in der Containerkonfiguration. Auch Bildschirmfotos von „Apply“, Docker-Inspektion, Backups oder Diagnosepakete können Geheimnisse enthalten. Keine ausgefüllte XML, keine Konfigurationsdateien und keine Zugangsdaten teilen. Zugriff auf Unraid, Boot-Stick, Appdata und Sicherungen beschränken. HTTP und MQTT übertragen im lokalen Netz unverschlüsselt. Nur in einem vertrauenswürdigen abgeschotteten LAN verwenden. Keine Portfreigaben erforderlich.
 
 Paperless benötigt Rechte zum Anzeigen und Hinzufügen von Dokumenten sowie Lesen der Aufgaben, Tags, Typen und Korrespondenten. Bei Neuanlage zusätzlich passende Schreibrechte. Home Assistant benötigt MQTT Discovery mit Präfix homeassistant. Der Broker muss Publizieren auf begis_sync/# und homeassistant/+/begis_sync/+/config sowie Lesen von begis_sync/run und begis_sync/set_auto erlauben. Nur vertrauenswürdige Clients dürfen Steuerbefehle senden.
+
+## Wiederanlauf bei Verbindungsfehlern
+
+Im Dauerbetrieb prüft der Container vor der BEGIS-Anmeldung, ob Paperless erreichbar ist. Bei vorübergehenden Verbindungsfehlern, Zeitüberschreitungen oder HTTP 408, 500, 502, 503 und 504 bei Leseanfragen folgt ein neuer Versuch nach 5, 15 und 30 Minuten ab dem ersten Fehler. Das gilt auch beim gemeinsamen Start der Container. Der normale Rhythmus von standardmäßig 24 Stunden läuft nach Abschluss weiter.
+
+Während der Wartezeit zeigt MQTT den Fehler und den geplanten Versuch. Der manuelle Start zieht den nächsten Versuch vor. Ausschalten der Automatik beendet das Warten. Nach erfolgreichem Abgleich wechseln die Sensoren zu „Bereit“ und „Kein Fehler“. Bei einer vorübergehenden Störung sendet der Container erst nach Ausschöpfen der Versuche ein Fehlerereignis. Die separate Überwachung in Home Assistant bleibt davon unabhängig.
+
+Keine automatische Schnellwiederholung für Schreibanfragen, unklare Uploads, Zugriffs- und Zertifikatsfehler oder eine fehlgeschlagene BEGIS-Anmeldung. Bei unklarem Upload den Aufgabenstatus in Paperless prüfen. Die Diagnose gibt weder Adressen noch Zugangsdaten aus.
 
 ## Betrieb und Diagnose
 

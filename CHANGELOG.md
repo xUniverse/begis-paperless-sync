@@ -4,6 +4,13 @@
 
 Das fortlaufende [Änderungsprotokoll je Version](https://github.com/xUniverse/begis-paperless-sync/releases) wird aus den Commit-Nachrichten erstellt.
 
+### 1.2.2-beta.4 · Vorabversion
+
+- Vor dem Portalzugriff auf Paperless warten, auch direkt nach einem Containerstart.
+- Vorübergehende Lesefehler nach 5, 15 und 30 Minuten erneut prüfen.
+- Fehlerursache und Wiederanlauf über MQTT anzeigen. Nach erfolgreicher Synchronisierung Fehlerstatus zurücksetzen.
+- Unsichere Uploads nicht wiederholen. Die reguläre Intervallkonfiguration bleibt erhalten.
+
 ### 1.2.2-beta.3 · Vorabversion
 
 - Schrägstrich im Titel neuer Gehaltsabrechnungen, etwa „Gehaltsabrechnung 09/2026“ und „Gehaltsabrechnung 12/2026“.

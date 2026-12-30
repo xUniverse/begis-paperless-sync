@@ -145,3 +145,59 @@ with patch.object(paper,'api',side_effect=only_get) as calls, patch.object(m,'lo
     m.reconcile(db,paper)
     assert calls.call_count==13 and m.counts(db)=={"done":13}
 print("Auftragsprüfung bestanden. 13 Zuordnungen ohne Upload.")
+
+# Simulate a Paperless outage. No real waits, requests, portal access or notifications.
+from contextlib import nullcontext
+from threading import Event
+
+class TestBus:
+    def __init__(self):
+        self.daemon, self.manual, self.toggle = True, False, None
+        self.trigger, self.ready, self.pub = Mock(), Event(), Mock()
+        self.last = {}
+    def state(self, **kw):
+        self.last.update(kw)
+
+def outage(recover, pause=False):
+    bus = TestBus()
+    db = m.dbopen(':memory:')
+    clock = [0]
+    waits = []
+    def wait(seconds):
+        waits.append(seconds)
+        clock[0] += seconds
+        if pause:
+            bus.toggle = 'OFF'
+        return pause
+    bus.trigger.wait.side_effect = wait
+    e = entries[0]
+    m.put(db,'initial',1)
+    with patch.object(m,'log'), patch.object(m.time,'monotonic',side_effect=lambda:clock[0]), \
+         patch.object(m.Paper,'api',side_effect=[m.TemporaryPaperError("offline")]*recover+[{},{}]), \
+         patch.object(m.portal,'session',return_value=nullcontext((None,[e]))) as login, \
+         patch.object(m,'due',return_value=False):
+        result=m.cycle(cfg,db,bus)
+    return result,bus,waits,login.call_count
+
+ok,b,w,n=outage(3)
+assert ok and w==[300,600,900] and n==1 and not b.pub.called
+assert b.last['status']=='Bereit' and b.last['error']=='Kein Fehler'
+ok,b,w,n=outage(4)
+assert not ok and w==[300,600,900] and n==0 and b.pub.call_count==1
+ok,b,w,n=outage(2,True)
+assert not ok and w==[300] and n==0 and not b.pub.called
+for code,post,temporary in [(503,False,True),(403,False,False),(503,True,False),
+                             ('timeout',False,True),('timeout',True,False),('tls',False,False)]:
+    client=m.Paper(cfg)
+    request=Mock(return_value=Mock(status_code=code))
+    client.http.request=request
+    if code=='timeout': request.side_effect=m.requests.Timeout('secret')
+    if code=='tls': request.side_effect=m.requests.exceptions.SSLError('secret')
+    try:
+        client.api("test", **({'data':{}} if post else {}))
+    except m.Stop as ex:
+        assert isinstance(ex,m.TemporaryPaperError)==temporary and "secret" not in str(ex)
+    else:
+        raise AssertionError('Expected request error')
+    assert request.call_count==1
+print("Wiederanlauf, Pause, Fehlerrücksetzung und Upload-Schutz bestanden.")
